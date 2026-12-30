@@ -1,7 +1,7 @@
 import { compile, Runner, hasOpen } from './engine.js';
 import { drawScene, drawPath, fit, SKIES } from './scene.js';
 import * as sound from './audio.js';
-import { db, save } from './store.js';
+import { db, save, guarded } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,8 +11,8 @@ let S = null; // the running session
 export const running = () => !!S;
 
 export async function play(t, opts, done) {
-  if (S) return;
-  if (t.intense && !db.ack) {
+  if (S || (t.locked && !db.off.includes(t.id))) return;
+  if (t.intense && guarded(t) && !db.ack) {
     const d = $('safety'); d.returnValue = ''; d.showModal();
     await new Promise((r) => d.addEventListener('close', r, { once: true }));
     if (d.returnValue !== 'yes') return;
@@ -26,7 +26,7 @@ export async function play(t, opts, done) {
   $('s-name').textContent = t.name; $('s-where').textContent = ''; $('s-left').textContent = '';
   $('s-panel').hidden = true; $('s-body').hidden = false; $('s-dim').style.opacity = 0;
   $('s-text').textContent = 'Get comfortable'; $('s-num').textContent = ''; $('s-word').style.fontStretch = '100%';
-  $('s-cue').textContent = t.intense ? 'Sit or lie down. Never in or near water.' : 'Loosen your jaw and shoulders';
+  $('s-cue').textContent = t.intense && guarded(t) ? 'Sit or lie down. Never in or near water.' : 'Loosen your jaw and shoulders';
   $('s-skip').hidden = !['rounds', 'table', 'stages'].includes(t.plan.type);
   tapArea(null);
   $('s-pause').focus({ preventScroll: true });

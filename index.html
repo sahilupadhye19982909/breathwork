@@ -19,7 +19,7 @@
     <a href="#library" data-tab="library"><svg viewBox="0 0 24 24"><path d="M2 14c3 0 3-8 6-8s3 12 6 12 3-8 8-8"/></svg>Practices</a>
     <a href="#build" data-tab="build"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Build</a>
     <a href="#progress" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg>Progress</a>
-    <button type="button" id="open-settings"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/></svg>Sound</button>
+    <button type="button" id="open-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M18.6 5.4l-2 2M7.4 16.6l-2 2"/></svg>Settings</button>
   </nav>
   <main id="view" tabindex="-1"><p class="wrap">Loading your practices…</p></main>
 </div>
@@ -47,11 +47,14 @@
 
 <dialog id="settings" aria-labelledby="set-title">
   <form method="dialog">
-    <h2 id="set-title">Sound and guidance</h2>
+    <h2 id="set-title">Settings</h2>
     <fieldset><legend>Cues</legend><div class="seg" id="set-cues"></div></fieldset>
     <fieldset><legend>Background</legend><div class="seg" id="set-bed"></div></fieldset>
     <label for="set-volume">Volume</label><input type="range" id="set-volume" min="0" max="1" step="0.05">
     <label class="check"><input type="checkbox" id="set-haptics"> Vibrate on each phase, where the phone allows it</label>
+    <label class="check"><input type="checkbox" id="set-safety"> Show safety messages</label>
+    <p class="note" id="set-safety-note">Off removes the check and reminder before strong practices, and folds each practice's cautions into one line. You can also turn it off for a single practice on its own page.</p>
+    <button type="button" id="set-safe" hidden></button>
     <button class="primary" value="close">Done</button>
   </form>
 </dialog>
@@ -67,6 +70,14 @@
     </ul>
     <p>This app is for general wellbeing. It does not diagnose or treat anything.</p>
     <div class="actions"><button value="no">Not now</button><button class="primary" value="yes">I understand, start</button></div>
+  </form>
+</dialog>
+<dialog id="unsafe" aria-labelledby="un-title">
+  <form method="dialog">
+    <h2 id="un-title"></h2>
+    <p id="un-text"></p>
+    <p class="note" id="un-what"></p>
+    <div class="actions"><button class="primary" value="no">Keep safety on</button><button value="yes">Turn off</button></div>
   </form>
 </dialog>
 <div id="tip" role="status" hidden></div>

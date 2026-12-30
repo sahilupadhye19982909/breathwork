@@ -2,7 +2,7 @@ import { TECHNIQUES, GOALS, GROUPS, ROUTINES, PICKS, LEVELS } from './data.js';
 import { compile, lengthOf, hasOpen, pattern, shape, defaults, scaled, ease, WORDS } from './engine.js';
 import { drawScene, fit } from './scene.js';
 import * as sound from './audio.js';
-import { db, load, save, saved, restore, streak, day, daysAgo } from './store.js';
+import { db, guarded, load, save, saved, restore, streak, day, daysAgo } from './store.js';
 import { play, freeze, running, clock } from './player.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,13 +17,15 @@ const custom = (c) => {
   return { id: c.id, name: c.name, group: 'mine', goals: [c.goal], level: 1, visual: phases.length > 2 ? 'box' : undefined, short: 'Your own pattern', why: 'A pattern you made.', how: ['Breathe through your nose if you can.', 'Follow the sun up and down.', 'If any part feels like a strain, edit it and make it shorter.'],
     caution: c.hold + c.empty >= 10 ? 'This has long holds. Leave them out if you are pregnant or have high blood pressure, heart disease or epilepsy.' : '', plan: { type: 'cycle', minutes: c.minutes, phases }, mine: true };
 };
+const isOff = (t) => db.off.includes(t.id);
+const shut = (t) => t.locked && !isOff(t); // timer closed until opened for this practice
 const all = () => [...db.custom.map(custom), ...TECHNIQUES];
 const find = (id) => all().find((t) => t.id === id);
 const lengths = (t) => t.lengths || [2, 3, 5, 10, 15, 20];
 const optsFor = (t) => ({ ...defaults(t), ...db.prefs[t.id] });
-const about = (t, o = optsFor(t)) => { const segs = compile(t, o), s = lengthOf(segs); return !t.plan ? '' : s < 90 && !hasOpen(segs) ? `${Math.round(s)} s` : `${hasOpen(segs) ? 'about ' : ''}${Math.max(1, Math.round(s / 60))} min`; };
+const about = (t, o = optsFor(t)) => { const segs = compile(t, o), s = lengthOf(segs); return shut(t) ? '' : s < 90 && !hasOpen(segs) ? `${Math.round(s)} s` : `${hasOpen(segs) ? 'about ' : ''}${Math.max(1, Math.round(s / 60))} min`; };
 const curve = (t, o) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${shape(t, o).map(([x, y]) => `${(x * 100).toFixed(1)} ${(100 - y * 100).toFixed(1)}`).join('L') || '0 50L100 50'}"/></svg>`;
-const row = (t) => `<a class="row" href="#${t.id}"><div class="glyph ${t.goals[0]}">${curve(t)}</div><div><h3>${esc(t.name)}</h3><p>${t.trad ? `${esc(t.trad)}. ` : ''}${esc(t.short)}</p></div><div class="meta">${about(t) || 'Read'}<br>${t.plan ? LEVELS[t.level].split(' ')[0].replace('Some', 'Medium') : ''}</div></a>`;
+const row = (t) => `<a class="row" href="#${t.id}"><div class="glyph ${t.goals[0]}">${curve(t)}</div><div><h3>${esc(t.name)}</h3><p>${t.trad ? `${esc(t.trad)}. ` : ''}${esc(t.short)}</p></div><div class="meta">${about(t) || 'Read'}<br>${!shut(t) ? LEVELS[t.level].split(' ')[0].replace('Some', 'Medium') : ''}</div></a>`;
 const start = (t, o = optsFor(t)) => play(t, o, () => route(false));
 const seg = (name, items, value) => `<div class="seg" role="group" aria-label="${name}">${items.map(([v, label]) => `<button type="button" data-set="${name}" data-v="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`).join('')}</div>`;
 const stepper = (key, label, value, unit = '') => `<div class="stepper"><span id="l-${key}">${label}</span><div><button type="button" data-step="${key}" data-d="-1" aria-label="Less: ${label}">−</button><output aria-labelledby="l-${key}">${value}${unit}</output><button type="button" data-step="${key}" data-d="1" aria-label="More: ${label}">+</button></div></div>`;
@@ -104,7 +106,7 @@ function marks(t, o) {
 }
 
 function detail(t) {
-  const p = t.plan; let o = optsFor(t);
+  const p = shut(t) ? null : t.plan; let o = optsFor(t);
   const draw = () => {
     const y = scrollY, ctl = [];
     if (p?.cycleOptions) ctl.push(`<div class="field"><span>Cycles</span>${seg('cycles', p.cycleOptions.map((x) => [x, x]), o.cycles)}</div>`);
@@ -118,10 +120,10 @@ function detail(t) {
     view.innerHTML = `<div class="band ${t.goals[0]}"><div class="wrap"><a class="back" href="#library">‹ Practices</a>
       <div class="title"><div><h1>${esc(t.name)}</h1>${t.trad ? `<p class="deva">${t.trad}${t.deva ? ` <span lang="sa">${t.deva}</span>` : ''}</p>` : ''}</div><button type="button" class="fav" id="fav" aria-pressed="${fav}">${fav ? '★ Saved' : '☆ Save'}</button></div>
       <p style="margin-top:10px;font-size:18px">${esc(t.short)}</p>${p ? `<div class="curve">${curve(t, o)}</div>${marks(t, o)}` : ''}</div></div>
-    <div class="wrap cols"><aside class="setup">${p ? `${ctl.join('')}<button type="button" class="primary" id="go">Start, ${about(t, o)}</button>${hasOpen(segs) ? '<p class="note">The total depends on your holds. You end each one with a tap.</p>' : ''}${t.mine ? '<div class="actions"><button type="button" id="edit">Edit</button><button type="button" id="remove">Delete</button></div>' : ''}` : '<p>There is no timer for this one, on purpose. Practise it only with an experienced teacher.</p><a href="#nadi-shodhana" class="note">Try Nadi Shodhana instead ›</a>'}</aside>
+    <div class="wrap cols"><aside class="setup">${p ? `${ctl.join('')}<button type="button" class="primary" id="go">Start, ${about(t, o)}</button>${hasOpen(segs) ? '<p class="note">The total depends on your holds. You end each one with a tap.</p>' : ''}${t.mine ? '<div class="actions"><button type="button" id="edit">Edit</button><button type="button" id="remove">Delete</button></div>' : ''}` : '<p>The timer is closed because this one is best learned with a teacher. If you know the practice, turn safety off to open it.</p><button type="button" id="safe-off">Turn off safety</button><a href="#nadi-shodhana" class="note">Try Nadi Shodhana instead ›</a>'}</aside>
     <div class="text"><section><h2>How to do it</h2><ol>${t.how.map((x) => `<li>${x}</li>`).join('')}</ol></section>
       <section><h2>Why this one</h2><p>${t.why}</p><p class="note" style="margin-top:8px">${LEVELS[t.level]}. Good for ${t.goals.map((g) => GOALS[g].name.toLowerCase()).join(', ')}.</p></section>
-      ${t.caution ? `<section class="caution"><h2>Take care</h2><p style="margin-top:6px">${t.caution}</p></section>` : ''}</div></div>`;
+      ${t.caution ? guarded(t) || !p ? `<section class="caution"><h2>Take care</h2><p style="margin-top:6px">${t.caution}</p>${p ? '<button type="button" id="safe-off" style="margin-top:14px">Turn off for this practice</button>' : ''}</section>` : `<details><summary>Cautions</summary><p>${t.caution}</p>${isOff(t) ? '<button type="button" id="safe-on" style="margin-top:12px">Turn safety back on</button>' : ''}</details>` : ''}</div></div>`;
     scrollTo(0, y);
     const set = (k, v, sel) => { o = { ...o, [k]: v }; db.prefs[t.id] = { ...db.prefs[t.id], [k]: v }; save(); draw(); view.querySelector(sel)?.focus({ preventScroll: true }); };
     on('[data-set]', 'click', (b) => set(b.dataset.set, +b.dataset.v, `[data-set=${b.dataset.set}][data-v="${b.dataset.v}"]`));
@@ -131,8 +133,14 @@ function detail(t) {
     });
     on('#fav', 'click', () => { db.favs = fav ? db.favs.filter((x) => x !== t.id) : [...db.favs, t.id]; save(); draw(); $('fav').focus({ preventScroll: true }); });
     on('#go', 'click', () => start(t, o));
+    on('#safe-on', 'click', () => { db.off = db.off.filter((x) => x !== t.id); save(); detail(t); ($('safe-off') || $('go')).focus({ preventScroll: true }); });
+    on('#safe-off', 'click', () => {
+      const d = $('unsafe'); $('un-title').textContent = `Turn off safety for ${t.name}?`; $('un-text').textContent = t.caution;
+      $('un-what').textContent = `${t.locked ? 'This opens the timer and folds' : 'This removes the check before you start and folds'} the cautions into one line, for this practice only.`;
+      d.returnValue = ''; d.addEventListener('close', () => { if (d.returnValue !== 'yes') return; db.off = [...new Set([...db.off, t.id])]; save(); detail(t); $('go').focus({ preventScroll: true }); }, { once: true }); d.showModal();
+    });
     on('#edit', 'click', () => { db.draft = { ...db.custom.find((c) => c.id === t.id) }; save(); location.hash = 'build'; });
-    on('#remove', 'click', (b) => { if (b.dataset.sure) { db.custom = db.custom.filter((c) => c.id !== t.id); db.favs = db.favs.filter((x) => x !== t.id); save(); location.hash = 'library'; } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
+    on('#remove', 'click', (b) => { if (b.dataset.sure) { db.custom = db.custom.filter((c) => c.id !== t.id); db.favs = db.favs.filter((x) => x !== t.id); db.off = db.off.filter((x) => x !== t.id); save(); location.hash = 'library'; } else { b.dataset.sure = 1; b.textContent = 'Tap again to delete'; } });
   };
   draw();
 }
@@ -148,7 +156,7 @@ function build() {
     <div class="fields"><div class="pane ${d.goal}"><div class="curve">${curve(x)}</div>${marks(x, defaults(x))}<p style="margin-top:14px">${(60 / cyc).toFixed(1)} breaths a minute, ${cyc} seconds each</p></div>
       <div class="field"><span>Scene</span>${seg('goal', Object.entries(GOALS).map(([k, g]) => [k, g.name]), d.goal)}</div>
       <div class="field"><label for="b-name" style="display:block;font-weight:600;margin-bottom:8px">Name</label><input type="text" id="b-name" maxlength="40" placeholder="My breath" value="${esc(d.name)}"></div>
-      ${x.caution ? `<p class="note">${x.caution}</p>` : ''}
+      ${x.caution && db.settings.safety ? `<p class="note">${x.caution}</p>` : ''}
       <div class="actions"><button type="button" class="primary" id="go">Try it</button><button type="button" id="keep">${d.id ? 'Save changes' : 'Save to practices'}</button>${db.draft ? '<button type="button" id="clear">Start over</button>' : ''}</div></div></div>`;
     scrollTo(0, y);
     const keep = () => { db.draft = { ...d }; save(); };
@@ -219,11 +227,15 @@ function settings() {
     $('set-cues').innerHTML = seg('cues', [['both', 'Voice and tones'], ['voice', 'Voice'], ['tones', 'Tones'], ['off', 'Silent']], s.cues);
     $('set-bed').innerHTML = seg('bed', [['ocean', 'Ocean'], ['drone', 'Drone'], ['off', 'None']], s.bed);
   };
-  fill(); $('set-volume').value = s.volume; $('set-haptics').checked = s.haptics;
+  fill(); $('set-volume').value = s.volume; $('set-haptics').checked = s.haptics; $('set-safety').checked = s.safety;
+  $('set-safe').hidden = !db.off.length || running(); $('set-safe').textContent = `Turn back on for ${db.off.length === 1 ? find(db.off[0])?.name || '1 practice' : `${db.off.length} practices`}`;
+  $('set-safe').onclick = () => { db.off = []; save(); $('set-safe').hidden = true; $('set-safety').focus(); route(false); };
   d.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; s[b.dataset.set] = b.dataset.v; save(); fill(); d.querySelector(`[data-set=${b.dataset.set}][data-v=${b.dataset.v}]`).focus(); sound.unlock(); sound.configure(s); if (b.dataset.set === 'cues' && s.cues !== 'off') sound.cue({ k: 'in', s: 3, word: 'Breathe in' }); };
   $('set-volume').oninput = (e) => { s.volume = +e.target.value; save(); sound.configure(s); };
   $('set-volume').onchange = () => { sound.unlock(); sound.configure(s); sound.bell(); };
   $('set-haptics').onchange = (e) => { s.haptics = e.target.checked; save(); };
+  // Turning it back on also brings back the first-time check.
+  $('set-safety').onchange = (e) => { s.safety = e.target.checked; if (s.safety) db.ack = false; save(); if (!running()) route(false); };
   if (running()) { freeze(true); d.addEventListener('close', () => freeze(false), { once: true }); }
   d.showModal();
 }

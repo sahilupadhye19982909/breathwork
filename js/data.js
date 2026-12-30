@@ -16,7 +16,8 @@
 //   table   { rounds, hold, rests }            same hold, shrinking rests
 //   open    { minutes, bell }                  no pacing, a bell now and then
 //   count   { minutes }                        breath-counting attention game
-//   null                                       reference only
+//
+// locked: true keeps the timer closed until the person turns safety off for that practice.
 
 export const GOALS = {
   energy: { name: 'Energy', line: 'Wake up without the coffee' },
@@ -202,16 +203,18 @@ export const TECHNIQUES = [
   {
     id: 'murchha', name: 'Murchha', trad: 'Swooning breath', deva: 'मूर्च्छा', group: 'pranayama', goals: ['awareness'], level: 3, intense: true,
     short: 'One of the eight classical kumbhakas. Learn it with a teacher.',
-    why: 'Listed here so the classical set is complete. It uses long retention with a chin lock until the mind goes faint, so there is no timer for it.',
+    why: 'Listed here so the classical set is complete. It uses long retention with a chin lock until the mind goes faint, so its timer stays closed while safety is on. The timer keeps the hold short.',
     how: ['In the Hatha Yoga Pradipika it is the seventh of the eight kumbhakas.', 'The practitioner breathes in fully, holds with a firm chin lock, and breathes out very slowly.', 'The aim is a light, near-fainting stillness. That is exactly why it should not be done alone.'],
-    caution: 'This practice can make you pass out. Do not try it from an app.', plan: null,
+    caution: 'This practice can make you pass out. Best learned in person. Sit on the floor with nothing hard around you, never in or near water, and stop at the first sign of fading vision or dizziness. Not for pregnancy, heart disease, high or low blood pressure, epilepsy, or neck problems.',
+    locked: true, visual: 'body', lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 2, phases: [['in', 5, { cue: 'Slow and full', zone: 'chest' }], ['hold', 8, { cue: 'Chin down, stay light', zone: 'head' }], ['out', 10, { cue: 'Very slowly, chin still low', zone: 'chest' }], rest(10, 'Lift your head, breathe normally')] },
   },
   {
     id: 'plavini', name: 'Plavini', trad: 'Floating breath', deva: 'प्लाविनी', group: 'pranayama', goals: ['awareness'], level: 3, intense: true,
     short: 'The eighth classical kumbhaka. Learn it with a teacher.',
-    why: 'Listed here so the classical set is complete. It involves swallowing air into the stomach, so there is no timer for it.',
+    why: 'Listed here so the classical set is complete. It involves swallowing air into the stomach, so its timer stays closed while safety is on.',
     how: ['Air is gulped into the stomach like water until the belly is full.', 'The texts say the yogi can then float on water like a lotus leaf.', 'The air is belched out afterwards.'],
-    caution: 'Can cause pain, reflux and vomiting. Never combine breath holding with water.', plan: null,
+    caution: 'Swallowed air can cause pain, bloating, reflux and vomiting. Best learned in person. Stop at any discomfort. Do this on dry land only, whatever the old texts say about floating. Not for pregnancy, hernia, ulcers, reflux or recent abdominal surgery.',
+    locked: true, visual: 'body', lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 1, phases: [['in', 3, { word: 'Sip air', cue: 'A small mouthful', to: 0.5, zone: 'head' }], ['hold', 2, { word: 'Swallow', cue: 'Gulp it down like water', zone: 'belly' }], ['out', 4, { cue: 'Through the nose' }], rest(6, 'Breathe normally, belch if you need to')] },
   },
 
   // ------------------------------------------------------------------ wim hof

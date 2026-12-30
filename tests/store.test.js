@@ -18,4 +18,7 @@ test('a damaged or foreign save is cleaned, not trusted', () => {
   assert.equal(d.log.length, 1);
   assert.equal(d.custom[0].id, 'my-1b'); assert.equal(d.custom[0].in, 20); assert.equal(d.custom[0].out, 6);
   assert.deepEqual(d.favs, []);
+  assert.equal(d.settings.safety, true, 'safety is on unless someone turned it off');
+  assert.deepEqual(d.off, []);
+  assert.deepEqual(clean({ off: ['plavini', 3] }).off, ['plavini']);
 });

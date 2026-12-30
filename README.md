@@ -4,7 +4,7 @@ A guided breathing app for energy, focus, awareness and sleep. It runs in any mo
 
 ## What is in it
 
-- **Pranayama**: 20 practices, including all eight classical kumbhakas. Murchha and Plavini are described but deliberately have no timer, because they are not safe to learn from an app.
+- **Pranayama**: 20 practices, including all eight classical kumbhakas. The timers for Murchha and Plavini stay closed until you turn safety off for them.
 - **Wim Hof style rounds**: starter, classic and deep, with tap-to-end breath holds and saved times. Not affiliated with the Wim Hof Method.
 - **Athletes**: warm-up, pre-game, between sets, running rhythm, cool-down, CO₂ table, control pause test.
 - **Working day**: box breathing, stress reset, before a meeting, deep work primer, afternoon lift, coherent breathing, leaving work.
@@ -38,6 +38,6 @@ When you add a file, list it in `sw.js` too so it is available offline.
 
 ## Safety
 
-Strong practices show a safety check first and every practice lists its own cautions. Never do breath holds or fast breathing in or near water, while driving, or standing. This is a wellbeing app, not medical advice.
+Strong practices show a safety check the first time, and practices list their own cautions. **Settings > Show safety messages** turns the check and reminders off and folds the cautions into one line. It is on by default. The same can be done for one practice on its own page, which is also the only way to open the Murchha and Plavini timers. Never do breath holds or fast breathing in or near water, while driving, or standing. This is a wellbeing app, not medical advice.
 
 The Archivo typeface is used under the SIL Open Font License (`fonts/OFL.txt`).
