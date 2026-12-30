@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breathwork practice</title>
+<meta name="claude:search" content="A guided breathing app with about forty practices: pranayama, Wim Hof style rounds, breathing for athletes and for the working day. Pick energy, focus, awareness or sleep and follow a sun that rises and sets over water with each breath, with sound and voice cues. Also has a pattern builder, daily routines, breath-hold timers and a progress log. Similar to a breathing pacer or meditation timer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Guided breathwork for energy, focus, awareness and sleep.">
+<meta name="theme-color" content="#0a2c4c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="shell">
+  <nav aria-label="Main">
+    <a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 5v3M4.6 9.6l2 1.6M19.4 9.6l-2 1.6M7 21h10"/></svg>Today</a>
+    <a href="#library" data-tab="library"><svg viewBox="0 0 24 24"><path d="M2 14c3 0 3-8 6-8s3 12 6 12 3-8 8-8"/></svg>Practices</a>
+    <a href="#build" data-tab="build"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Build</a>
+    <a href="#progress" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V5M19 20v-9"/></svg>Progress</a>
+    <button type="button" id="open-settings"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/></svg>Sound</button>
+  </nav>
+  <main id="view" tabindex="-1"><p class="wrap">Loading your practices…</p></main>
+</div>
+
+<section id="session" role="dialog" aria-modal="true" aria-label="Breathing session" hidden>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <header>
+    <div><strong id="s-name"></strong><span id="s-where"></span></div>
+    <span id="s-left"></span>
+  </header>
+  <div id="s-body">
+    <p id="s-word"><span id="s-text" aria-live="polite"></span> <span id="s-num" aria-hidden="true"></span></p>
+    <p id="s-cue"></p>
+    <div id="s-path" aria-hidden="true"></div>
+    <div id="s-tap" hidden></div>
+    <div id="s-controls">
+      <button type="button" id="s-sound">Sound</button>
+      <button type="button" id="s-pause" class="big">Pause</button>
+      <button type="button" id="s-skip">Skip ahead</button>
+    </div>
+  </div>
+  <div id="s-dim" aria-hidden="true"></div>
+  <div id="s-panel" hidden></div>
+</section>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <form method="dialog">
+    <h2 id="set-title">Sound and guidance</h2>
+    <fieldset><legend>Cues</legend><div class="seg" id="set-cues"></div></fieldset>
+    <fieldset><legend>Background</legend><div class="seg" id="set-bed"></div></fieldset>
+    <label for="set-volume">Volume</label><input type="range" id="set-volume" min="0" max="1" step="0.05">
+    <label class="check"><input type="checkbox" id="set-haptics"> Vibrate on each phase, where the phone allows it</label>
+    <button class="primary" value="close">Done</button>
+  </form>
+</dialog>
+
+<dialog id="safety" aria-labelledby="safe-title">
+  <form method="dialog">
+    <h2 id="safe-title">Before you start a strong practice</h2>
+    <ul>
+      <li>Sit or lie down somewhere soft. You could faint.</li>
+      <li><strong>Never in or near water</strong>, in the bath, while driving, or standing up.</li>
+      <li>Do not do it if you are pregnant, or have epilepsy, heart disease, high blood pressure, or a history of fainting or panic attacks, unless your doctor has agreed.</li>
+      <li>Tingling is common. Dizziness, chest pain or distress means stop and breathe normally.</li>
+    </ul>
+    <p>This app is for general wellbeing. It does not diagnose or treat anything.</p>
+    <div class="actions"><button value="no">Not now</button><button class="primary" value="yes">I understand, start</button></div>
+  </form>
+</dialog>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

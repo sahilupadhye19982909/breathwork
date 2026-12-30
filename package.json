@@ -1,0 +1,11 @@
+{
+  "name": "breathwork",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guided breathwork: pranayama, Wim Hof style rounds, and sessions for athletes and working professionals.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js"
+  }
+}
