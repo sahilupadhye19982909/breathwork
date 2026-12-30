@@ -4,6 +4,8 @@
   --line:light-dark(#e8dcdd,#38282f);--panel:light-dark(#f8f1f0,#20151a);
   --accent:light-dark(#c93820,#ff8c62);--on-accent:light-dark(#ffffff,#2a0c06);
   --energy:light-dark(#d9482b,#d9482b);--focus:light-dark(#1f7fc4,#1f7fc4);--awareness:light-dark(#a8436a,#a8436a);--sleep:light-dark(#17505d,#17505d)}
+/* for browsers without light-dark(), before 2024 */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#ffffff;--ink:#21131a;--soft:#69565e;--line:#e8dcdd;--panel:#f8f1f0;--accent:#c93820;--on-accent:#ffffff;--energy:#d9482b;--focus:#1f7fc4;--awareness:#a8436a;--sleep:#17505d}@media(prefers-color-scheme:dark){:root{--bg:#130c10;--ink:#f6ecea;--soft:#bda9ae;--line:#38282f;--panel:#20151a;--accent:#ff8c62;--on-accent:#2a0c06;--energy:#d9482b;--focus:#1f7fc4;--awareness:#a8436a;--sleep:#17505d}}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}

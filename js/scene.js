@@ -10,6 +10,9 @@ export const SKIES = {
   sleep: { top: ['#05121a', '#0c2b38'], low: ['#103845', '#2b6771'], sun: '#eef0dc', ink: '#12333f', far: '#123b48', mid: '#0c2a35', sea: '#0f3642', near: '#040d12' },
 };
 
+// Older Android web views lack roundRect. Square corners are fine there.
+if (globalThis.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = ([a, b], t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; };
 const fade = (h, a) => `rgba(${rgb(h).join()},${a})`;
