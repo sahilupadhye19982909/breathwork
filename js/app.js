@@ -1,6 +1,7 @@
 import { TECHNIQUES, GOALS, GROUPS, ROUTINES, PICKS, LEVELS } from './data.js';
 import { compile, lengthOf, hasOpen, pattern, shape, defaults, scaled, ease, WORDS } from './engine.js';
 import { drawScene, fit } from './scene.js';
+import { INK } from './flow.js';
 import * as sound from './audio.js';
 import { db, guarded, load, save, saved, restore, streak, day, daysAgo } from './store.js';
 import { play, freeze, running, clock, applyView, back } from './player.js';
@@ -24,7 +25,12 @@ const find = (id) => all().find((t) => t.id === id);
 const lengths = (t) => t.lengths || [2, 3, 5, 10, 15, 20];
 const optsFor = (t) => ({ ...defaults(t), ...db.prefs[t.id] });
 const about = (t, o = optsFor(t)) => { const segs = compile(t, o), s = lengthOf(segs); return shut(t) ? '' : s < 90 && !hasOpen(segs) ? `${Math.round(s)} s` : `${hasOpen(segs) ? 'about ' : ''}${Math.max(1, Math.round(s / 60))} min`; };
-const curve = (t, o) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${shape(t, o).map(([x, y]) => `${(x * 100).toFixed(1)} ${(100 - y * 100).toFixed(1)}`).join('L') || '0 50L100 50'}"/></svg>`;
+const curve = (t, o) => { // one path per phase, so each keeps its session colour
+  const pts = shape(t, o), at = ([x, y]) => `${(x * 100).toFixed(1)} ${(100 - y * 100).toFixed(1)}`, runs = [];
+  for (let i = 1; i < pts.length; i++) { const k = pts[i][2]; if (runs.at(-1)?.k === k) runs.at(-1).d += `L${at(pts[i])}`; else runs.push({ k, d: `M${at(pts[i - 1])}L${at(pts[i])}` }); }
+  if (!runs.length) runs.push({ k: 'free', d: 'M0 50L100 50' });
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${runs.map((r) => `<path class="halo" d="${r.d}" stroke="${INK[r.k]}"/>`).join('')}${runs.map((r) => `<path d="${r.d}" stroke="${INK[r.k]}"/>`).join('')}</svg>`;
+};
 const row = (t) => `<a class="row" href="#${t.id}"><div class="glyph ${t.goals[0]}">${curve(t)}</div><div><h3>${esc(t.name)}</h3><p>${t.trad ? `${esc(t.trad)}. ` : ''}${esc(t.short)}</p></div><div class="meta">${about(t) || 'Read'}<br>${!shut(t) ? LEVELS[t.level].split(' ')[0].replace('Some', 'Medium') : ''}</div></a>`;
 const start = (t, o = optsFor(t)) => play(t, o, () => route(false));
 const seg = (name, items, value) => `<div class="seg" role="group" aria-label="${name}">${items.map(([v, label]) => `<button type="button" data-set="${name}" data-v="${v}" aria-pressed="${String(v) === String(value)}">${label}</button>`).join('')}</div>`;
@@ -33,20 +39,21 @@ const on = (sel, ev, fn) => view.querySelectorAll(sel).forEach((el) => el.addEve
 
 // ---------------------------------------------------------------------- today
 let goal = null, hero = 0;
+const hello = () => { const h = new Date().getHours(); return h < 4 || h >= 21 ? 'Time to wind down' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 const hourGoal = () => { const h = new Date().getHours(); return h >= 21 || h < 4 ? 'sleep' : h < 11 ? 'energy' : h < 17 ? 'focus' : 'awareness'; };
 
 function today() {
   goal ||= hourGoal();
   const picks = PICKS[goal].map((id) => find(id === 'wim-hof' && !db.log.some((x) => x.id.startsWith('wim-hof')) ? 'wim-hof-starter' : id)), t = picks[0], r = ROUTINES[db.settings.routine] || ROUTINES.everyday;
-  const doneToday = new Set(db.log.filter((x) => day(x.at) === day(Date.now())).map((x) => x.id));
+  const run = streak(db.log), doneToday = new Set(db.log.filter((x) => day(x.at) === day(Date.now())).map((x) => x.id));
   view.innerHTML = `
-  <section class="hero"><canvas id="hero" aria-hidden="true"></canvas><div class="copy">
+  <section class="hero"><canvas id="hero" aria-hidden="true"></canvas><p class="hello"><strong>${hello()}</strong>${run ? `<span>${run} ${run === 1 ? 'day' : 'days'} in a row</span>` : ''}</p><div class="copy">
     <div class="goals" role="group" aria-label="What do you need?">${Object.entries(GOALS).map(([k, g]) => `<button type="button" data-goal="${k}" aria-pressed="${k === goal}">${g.name}</button>`).join('')}</div>
     <div class="pick"><a href="#${t.id}"><h1>${t.name}</h1><p>${pattern(t, optsFor(t))}, ${about(t)}</p></a><button type="button" class="primary" id="go">Start</button></div>
   </div></section>
   <div class="wrap"><h2>${GOALS[goal].line}</h2><div class="rows">${picks.slice(1).map(row).join('')}</div></div>
-  <div class="wrap"><div class="head"><h2>Your day</h2><select id="routine" aria-label="Choose a routine">${Object.entries(ROUTINES).map(([k, x]) => `<option value="${k}" ${x === r ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
-    <ol class="day">${r.steps.map(([when, id, m]) => { const p = find(id), d = doneToday.has(id); return `<li><a href="#${id}" ${m ? `data-min="${m}"` : ''}><span class="${d ? 'done' : ''}">${d ? 'Done today' : when}</span><h3>${p.name}</h3><span>${about(p, { ...optsFor(p), ...(m ? { minutes: m } : {}) })}</span></a></li>`; }).join('')}</ol></div>
+  <div class="wrap"><div class="head"><div><h2>Your day</h2><p class="note">${r.steps.filter((x) => doneToday.has(x[1])).length} of ${r.steps.length} done</p></div><select id="routine" aria-label="Choose a routine">${Object.entries(ROUTINES).map(([k, x]) => `<option value="${k}" ${x === r ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
+    <ol class="day">${r.steps.map(([when, id, m]) => { const p = find(id), d = doneToday.has(id); return `<li class="${d ? 'done' : ''}"><a href="#${id}" ${m ? `data-min="${m}"` : ''}><i aria-hidden="true">${d ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</i><div><span>${when}</span><h3>${p.name}</h3></div><span>${d ? 'Done' : about(p, { ...optsFor(p), ...(m ? { minutes: m } : {}) })}</span></a></li>`; }).join('')}</ol></div>
   <div class="wrap"><h2 style="margin-bottom:14px">Collections</h2><div class="tiles">${['pranayama', 'wimhof', 'athlete', 'work'].map((k) => `<a class="tile" href="#library" data-group="${k}"><canvas data-tile="${k}" aria-hidden="true"></canvas><div><h3>${GROUPS[k].name}</h3><p>${GROUPS[k].line}</p></div></a>`).join('')}</div></div>`;
   on('[data-goal]', 'click', (b) => { goal = b.dataset.goal; today(); view.querySelector(`[data-goal=${goal}]`).focus({ preventScroll: true }); });
   on('[data-min]', 'click', (a) => { const id = a.getAttribute('href').slice(1); db.prefs[id] = { ...db.prefs[id], minutes: +a.dataset.min }; save(); });
@@ -80,8 +87,8 @@ function library() {
   const chip = (k, v, label) => `<button type="button" data-f="${k}" data-v="${v}" aria-pressed="${lib[k] === v}">${label}</button>`;
   view.innerHTML = `<div class="wrap top"><h1>Practices</h1>
     <div style="margin-top:16px"><input type="search" id="q" placeholder="Search by name, goal or Sanskrit" aria-label="Search practices" value="${esc(lib.q)}"></div>
-    <div class="chips" role="group" aria-label="Collection">${chip('group', '', 'All')}${Object.entries(GROUPS).map(([k, g]) => chip('group', k, g.name)).join('')}</div>
-    <div class="chips" role="group" aria-label="Goal">${chip('goal', '', 'Any goal')}${Object.entries(GOALS).map(([k, g]) => chip('goal', k, g.name)).join('')}</div>
+    <div class="chips scroll" role="group" aria-label="Collection">${chip('group', '', 'All')}${Object.entries(GROUPS).map(([k, g]) => chip('group', k, g.name)).join('')}</div>
+    <div class="chips scroll" role="group" aria-label="Goal">${chip('goal', '', 'Any goal')}${Object.entries(GOALS).map(([k, g]) => chip('goal', k, g.name)).join('')}</div>
     <div id="found"></div></div>`;
   const list = () => {
     const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), words = plain(lib.q).split(/\s+/).filter(Boolean);
@@ -207,8 +214,8 @@ function line(svg, data) {
   const w = svg.clientWidth, h = svg.clientHeight, max = Math.ceil(Math.max(...data.map((d) => d.v)) / 30) * 30;
   const X = (i) => 8 + (i / (data.length - 1)) * (w - 60), Y = (v) => h - 24 - (v / max) * (h - 44);
   svg.innerHTML = `<path d="M0 ${Y(0)}H${w}" stroke="var(--soft)"/><path d="M0 ${Y(max)}H${w}" stroke="var(--line)"/><text x="0" y="${Y(max) - 6}" font-size="13" fill="var(--soft)">${clock(max)}</text>
-    <path d="M${data.map((d, i) => `${X(i)} ${Y(d.v)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
-    ${data.map((d, i) => { const tip = `${nice(d.at, { day: 'numeric', month: 'short' })}: ${clock(d.v)}`; return `<circle cx="${X(i)}" cy="${Y(d.v)}" r="4.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(d.v)}" r="16" fill="transparent" data-tip="${tip}"/>`; }).join('')}
+    <path d="M${data.map((d, i) => `${X(i)} ${Y(d.v)}`).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/>
+    ${data.map((d, i) => { const tip = `${nice(d.at, { day: 'numeric', month: 'short' })}: ${clock(d.v)}`; return `<circle cx="${X(i)}" cy="${Y(d.v)}" r="4.5" fill="var(--mark)" stroke="var(--bg)" stroke-width="2"/><circle cx="${X(i)}" cy="${Y(d.v)}" r="16" fill="transparent" data-tip="${tip}"/>`; }).join('')}
     <text x="${X(data.length - 1) + 10}" y="${Y(data.at(-1).v) + 5}" font-size="15" font-weight="680" fill="var(--ink)">${clock(data.at(-1).v)}</text>
     <text x="0" y="${h - 4}" font-size="13" fill="var(--soft)">${nice(data[0].at, { day: 'numeric', month: 'short' })}</text>`;
 }
@@ -224,7 +231,7 @@ addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true })
 function settings() {
   const s = db.settings, d = $('settings');
   const fill = () => {
-    $('set-cues').innerHTML = seg('cues', [['both', 'Voice and tones'], ['voice', 'Voice'], ['tones', 'Tones'], ['off', 'Silent']], s.cues);
+    $('set-cues').innerHTML = seg('cues', [['both', 'Voice and tones'], ['voice', 'Voice only'], ['tones', 'Tones only'], ['off', 'Silent']], s.cues);
     $('set-bed').innerHTML = seg('bed', [['ocean', 'Ocean'], ['drone', 'Drone'], ['off', 'None']], s.bed);
     $('set-view').innerHTML = seg('view', [['line', 'Glowing line'], ['scene', 'Sun and water']], s.view);
   };

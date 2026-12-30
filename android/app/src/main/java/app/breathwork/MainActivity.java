@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(Color.rgb(19, 12, 16));
+        frame.setBackgroundColor(Color.rgb(13, 12, 20));
         // Keep the page clear of the status bar, camera cut-out and gesture bar.
         frame.setOnApplyWindowInsetsListener((v, all) -> {
             if (Build.VERSION.SDK_INT >= 30) {

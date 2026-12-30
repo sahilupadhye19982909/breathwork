@@ -91,7 +91,7 @@ export function drawFlow(c, w, h, { goal, run, seg, clock, span, path, organBox,
 
   // the road
   if (seg && seg.k !== 'count' && path.h > 30) {
-    const now = w * 0.34, px = (w - 0) / span, X = (q) => now + q * px, Y = (l) => path.y + path.h - 22 - l * (path.h - 44);
+    const now = w * 0.34, px = (w - 0) / span, X = (q) => now + q * px, Y = (l) => path.y + path.h - 22 - l * (path.h - 54);
     let i = run.i, q = -run.t; while (i > 0 && X(q) > -20) { i--; q -= run.segs[i].s ?? run.holds.at(-1) ?? 45; }
     const past = [], next = [];
     for (; i < run.segs.length && X(q) < w + 40; i++) {

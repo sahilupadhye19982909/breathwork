@@ -15,7 +15,9 @@ export function unlock() {
   try {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = opts.volume; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = opts.volume;
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = 0.004; limit.release.value = 0.2;
+      master.connect(limit).connect(ctx.destination);
     }
     ctx.resume();
   } catch { ctx = null; }

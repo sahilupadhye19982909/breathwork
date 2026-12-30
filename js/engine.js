@@ -155,23 +155,21 @@ export function pattern(t, o = {}) {
   return p.type === 'open' ? 'Unpaced' : 'Count to nine';
 }
 
-// Points of the breath curve for one representative stretch, x and y in 0..1.
-export function shape(t, o = {}, max = 40) {
+// The breath line for one representative stretch: [x, y, phase] with x and y in 0..1.
+export function shape(t, o = {}) {
   let segs = compile(t, o);
   if (!segs.length) return [];
   const p = t.plan;
   if (p.type === 'cycle') segs = segs.slice(0, p.phases.length);
-  else if (p.type === 'stages') segs = p.stages.flatMap((s) => { const a = segs.filter((x) => x.stage === s.name); return a.slice(0, s.phases.length); });
-  else if (p.type === 'rounds') { const r = segs.filter((s) => s.round === 1); segs = r.filter((s) => !s.pulse || s.breath > r.filter((q) => q.pulse).at(-1).breath - 6); }
+  else if (p.type === 'stages') segs = p.stages.flatMap((s) => segs.filter((x) => x.stage === s.name).slice(0, s.phases.length));
+  else if (p.type === 'rounds') { const r = segs.filter((s) => s.round === 1), last = r.filter((q) => q.pulse).at(-1)?.breath ?? 0; segs = r.filter((s) => !s.pulse || s.breath > last - 5); }
   else if (p.type === 'table') segs = segs.slice(0, 10);
-  else return Array.from({ length: max + 1 }, (_, i) => [i / max, 0.3 + 0.18 * Math.sin((i / max) * Math.PI * 6)]);
-  const cap = (s) => s.s === null ? 20 : p.type === 'table' ? s.s : Math.min(s.s, 20);
-  const total = segs.reduce((a, s) => a + cap(s), 0);
-  const pts = []; let x = 0;
+  else return Array.from({ length: 41 }, (_, i) => [i / 40, 0.35 + 0.2 * Math.sin((i / 40) * Math.PI * 6), 'free']);
+  const cap = (s) => (s.s === null ? 20 : p.type === 'table' ? s.s : Math.min(s.s, 20)), total = segs.reduce((a, s) => a + cap(s), 0);
+  const pts = [[0, segs[0].from, segs[0].k]]; let x = 0;
   for (const s of segs) {
-    const d = cap(s), n = s.from === s.to && s.k !== 'free' ? 1 : 16;
-    for (let i = 0; i <= n; i++) pts.push([(x + (d * i) / n) / total, s.k === 'free' ? 0.15 * Math.sin((i / n) * Math.PI) : s.from + (s.to - s.from) * ease(i / n)]);
-    x += d;
+    if (s.k === 'free' && s.from > 0) pts.push([(x + Math.min(1.2, cap(s) / 2)) / total, 0, s.k]);
+    x += cap(s); pts.push([x / total, s.to, s.k]);
   }
   return pts;
 }

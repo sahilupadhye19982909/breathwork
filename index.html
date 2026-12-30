@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A guided breathing app with about forty practices: pranayama, Wim Hof style rounds, breathing for athletes and for the working day. Pick energy, focus, awareness or sleep and follow a sun that rises and sets over water with each breath, with sound and voice cues. Also has a pattern builder, daily routines, breath-hold timers and a progress log. Similar to a breathing pacer or meditation timer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Guided breathwork for energy, focus, awareness and sleep.">
-<meta name="theme-color" content="#0a2c4c">
+<meta name="theme-color" content="#0d0c14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -53,15 +53,15 @@
 <dialog id="settings" aria-labelledby="set-title">
   <form method="dialog">
     <h2 id="set-title">Settings</h2>
-    <fieldset><legend>Cues</legend><div class="seg" id="set-cues"></div></fieldset>
-    <fieldset><legend>Picture</legend><div class="seg" id="set-view"></div></fieldset>
-    <fieldset><legend>Background sound</legend><div class="seg" id="set-bed"></div></fieldset>
+    <fieldset><legend>Cues</legend><div id="set-cues"></div></fieldset>
+    <fieldset><legend>Picture</legend><div id="set-view"></div></fieldset>
+    <fieldset><legend>Background sound</legend><div id="set-bed"></div></fieldset>
     <label for="set-volume">Volume</label><input type="range" id="set-volume" min="0" max="1" step="0.05">
-    <label class="check"><input type="checkbox" id="set-haptics"> Vibrate on each phase, where the phone allows it</label>
-    <label class="check"><input type="checkbox" id="set-safety"> Show safety messages</label>
-    <p class="note" id="set-safety-note">Off removes the check and reminder before strong practices, and folds each practice's cautions into one line. You can also turn it off for a single practice on its own page.</p>
+    <label class="check">Vibrate on each phase<input type="checkbox" role="switch" id="set-haptics"></label>
+    <label class="check">Show safety messages<input type="checkbox" role="switch" id="set-safety"></label>
+    <p class="note" id="set-safety-note">Off skips the check before strong practices and folds cautions away. You can also do this for one practice on its own page.</p>
     <button type="button" id="set-safe" hidden></button>
-    <button class="primary" value="close">Done</button>
+    <div class="foot"><button class="primary" value="close">Done</button></div>
   </form>
 </dialog>
 

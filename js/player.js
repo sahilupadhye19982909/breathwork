@@ -2,7 +2,7 @@ import { compile, Runner, hasOpen } from './engine.js';
 import { drawScene, drawPath, fit, SKIES } from './scene.js';
 import { drawFlow, spanFor, INK } from './flow.js';
 import * as sound from './audio.js';
-import { db, save, guarded } from './store.js';
+import { db, save, guarded, streak, day, daysAgo } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,7 +30,7 @@ export async function play(t, opts, done) {
   $('s-text').textContent = 'Get comfortable'; $('s-num').textContent = ''; $('s-word').style.fontStretch = '100%';
   $('s-cue').textContent = t.intense && guarded(t) ? 'Sit or lie down. Never in or near water.' : 'Loosen your jaw and shoulders';
   $('s-skip').hidden = !['rounds', 'table', 'stages'].includes(t.plan.type);
-  $('s-next').replaceChildren(); tapArea(null); applyView();
+  upNext(); tapArea(null); applyView();
   $('s-pause').focus({ preventScroll: true });
   lock(); S.raf = requestAnimationFrame(frame);
 }
@@ -104,7 +104,7 @@ function frame(now) {
   if (db.settings.view !== 'line') drawScene(c, w, h, { goal: t.sky || t.goals[0], visual: t.visual, seg: prep ? (t.visual === 'nostrils' ? { k: 'hold', s: 5 } : null) : seg, t: run.t, level, clock: S.clock, still: still.matches, label: num, sides: Math.max(3, stagePhases), side: run.i % phases, step: S.step });
   const box = (id) => { const b = $(id).getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, line = db.settings.view === 'line';
   if (line) {
-    drawFlow(c, w, h, { goal: t.sky || t.goals[0], run, seg, clock: S.clock, span: S.span, path: box('s-path'), organBox: box('s-organ'), bar: box('s-bar'), bursts: S.bursts, still: still.matches, body: t.visual === 'body' });
+    drawFlow(c, w, h, { goal: t.sky || t.goals[0], run, seg: seg || run.seg, clock: S.clock, span: S.span, path: box('s-path'), organBox: box('s-organ'), bar: box('s-bar'), bursts: S.bursts, still: still.matches, body: t.visual === 'body' });
     if ($('s-num').textContent !== num) $('s-num').textContent = num;
     if (!prep) $('s-left').textContent = S.open ? clock(run.elapsed) : `${clock(Math.ceil(run.remaining))} left`;
   } else if (!prep) {
@@ -118,10 +118,11 @@ function frame(now) {
   if (!S.paused) sound.follow(level, seg, dim);
 }
 
+const took = (s) => (s < 60 ? `${Math.round(s)} ${Math.round(s) === 1 ? 'second' : 'seconds'}` : `${clock(s)} minutes`);
 export function pause() {
   if (!S || S.over || S.paused) return;
   S.paused = true; sound.hush();
-  panel(`<h2>Paused</h2><div class="actions"><button type="button" class="big" data-a="resume">Resume</button>${S.run.elapsed >= 5 ? '<button type="button" data-a="save">Finish and save</button>' : ''}<button type="button" data-a="drop">Leave without saving</button></div>`);
+  panel(`<div><h2>Paused</h2><p>${S.prep > 0 ? 'Start when you are ready.' : `${took(S.run.elapsed)} so far`}</p></div><div class="actions"><button type="button" class="big" data-a="resume">Resume</button>${S.run.elapsed >= 5 ? '<button type="button" data-a="save">Finish and save</button>' : ''}<button type="button" data-a="drop">Discard</button></div>`);
 }
 function resume() { if (!S?.paused) return; S.paused = false; S.last = performance.now(); $('s-panel').hidden = true; $('s-body').hidden = false; sound.unlock(); lock(); $('s-pause').focus({ preventScroll: true }); }
 
@@ -130,7 +131,7 @@ export function freeze(on) { if (!S || S.over) return; S.paused = on; S.last = p
 
 function panel(html) {
   const p = $('s-panel'); p.innerHTML = `<div>${html}</div>`; p.hidden = false; $('s-body').hidden = true; $('s-dim').style.opacity = 0;
-  p.onclick = (e) => { const a = e.target.dataset?.a; if (a === 'resume') resume(); else if (a === 'save') finish(); else if (a) close(); };
+  p.onclick = (e) => { const a = e.target.dataset?.a; if (a === 'resume') resume(); else if (a === 'save') finish(); else if (a === 'again') { const { t, opts, done } = S; close(); play(t, opts, done); } else if (a) close(); };
   p.querySelector('.big').focus({ preventScroll: true });
 }
 
@@ -138,7 +139,7 @@ const BOLT = [[10, 'Your breathing is quite sensitive to CO₂ right now. Gentle
 
 function finish() {
   if (!S || S.over) return;
-  S.over = true; sound.hush(); sound.finish(); buzz([40, 80, 40]);
+  S.over = true; sound.hush(); sound.finish(); $('s-dim').style.opacity = 0; buzz([40, 80, 40]);
   const { run, t } = S, entry = { id: t.id, name: t.name, at: Date.now(), s: Math.round(run.elapsed), breaths: run.breaths };
   if (run.holds.length) entry.holds = run.holds;
   if (S.score.total) entry.score = S.score;
@@ -148,9 +149,13 @@ function finish() {
   if (test && run.holds.length) extra = `<p><b style="font-size:44px">${run.holds[0]} seconds</b></p><p>${BOLT.find((b) => run.holds[0] < b[0])[1]}</p>`;
   else if (run.holds.length) extra = `<div class="holds">${run.holds.map((x, i) => `<div>Round ${i + 1}<i style="width:${(x / max) * 100}%"></i><b>${clock(x)}</b></div>`).join('')}</div>`;
   if (S.score.total) extra = `<p>${S.score.right} of ${S.score.total} counts right. ${S.score.right === S.score.total ? 'Steady attention.' : 'Every slip you notice is practice.'}</p>`;
-  panel(`<h2>${run.done ? 'Well done' : 'Saved'}</h2><p>Stay where you are for a moment. Notice how you feel.</p>
-    ${test ? '' : `<div class="sum"><div><b>${clock(run.elapsed)}</b>minutes</div>${run.breaths ? `<div><b>${run.breaths}</b>breaths</div>` : ''}</div>`}${extra}
-    <div class="actions"><button type="button" class="big" data-a="close">Done</button></div>`);
+  const days = streak(db.log), did = new Set(db.log.map((x) => day(x.at)));
+  const week = Array.from({ length: 7 }, (_, i) => { const at = daysAgo(6 - i); return `<li class="${did.has(day(at)) ? 'on' : ''}"><i></i>${new Date(at).toLocaleDateString(undefined, { weekday: 'narrow' })}</li>`; }).join('');
+  const secs = run.elapsed < 60;
+  panel(`<div><h2>${run.done ? 'Well done' : 'Saved'}</h2><p>Stay where you are for a moment. Notice how you feel.</p></div>
+    ${test ? '' : `<div class="sum"><div><b>${secs ? Math.round(run.elapsed) : clock(run.elapsed)}</b>${secs ? 'seconds' : 'minutes'}</div>${run.breaths ? `<div><b>${run.breaths}</b>${run.breaths === 1 ? 'breath' : 'breaths'}</div>` : ''}<div><b>${days}</b>${days === 1 ? 'day' : 'days'} in a row</div></div>`}${extra}
+    <ul class="week" aria-label="The last seven days">${week}</ul>
+    <div class="actions"><button type="button" class="big" data-a="close">Done</button><button type="button" data-a="again">Do it again</button></div>`);
 }
 
 function close() {
@@ -168,7 +173,7 @@ $('s-restart').onclick = () => {
   if (!S || S.over) return;
   S.run = new Runner(compile(S.t, S.opts), { onSegment: segment, onDone: finish });
   Object.assign(S, { prep: 3, bursts: [], step: 0, count: 0, score: { right: 0, total: 0 } });
-  tapArea(null); sound.hush(); $('s-text').textContent = 'From the start'; $('s-cue').textContent = ''; $('s-where').textContent = ''; $('s-next').replaceChildren();
+  tapArea(null); sound.hush(); $('s-text').textContent = 'From the start'; $('s-cue').textContent = ''; $('s-where').textContent = ''; upNext();
 };
 export function back() { if (!S) return; if (S.over) close(); else if (S.paused) resume(); else pause(); }
 $('stage').onclick = release;
