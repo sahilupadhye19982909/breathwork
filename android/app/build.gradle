@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// The app is the web app in the repository root, copied in at build time.
+def web = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'js/**', 'fonts/**', 'icons/**', 'manifest.webmanifest' }
+    into layout.buildDirectory.dir('web/www')
+}
+
+// Signing details stay out of the repository. See README.md.
+def keys = new Properties()
+def keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'app.breathwork'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.breathwork'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(keys.storeFile)
+            storePassword keys.storePassword
+            keyAlias keys.keyAlias
+            keyPassword keys.storePassword
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (keyFile.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
+}
+tasks.named('preBuild') { dependsOn web }
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

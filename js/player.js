@@ -1,5 +1,6 @@
 import { compile, Runner, hasOpen } from './engine.js';
 import { drawScene, drawPath, fit, SKIES } from './scene.js';
+import { drawFlow, spanFor, INK } from './flow.js';
 import * as sound from './audio.js';
 import { db, save, guarded } from './store.js';
 
@@ -19,8 +20,9 @@ export async function play(t, opts, done) {
     db.ack = true; save();
   }
   sound.unlock(); sound.configure(db.settings); sound.begin();
+  sound.mute(false); $('s-mute').setAttribute('aria-pressed', false);
   const segs = compile(t, opts);
-  S = { t, opts, done, prep: 5, paused: false, last: performance.now(), clock: 0, touched: -99, step: 0, count: 0, score: { right: 0, total: 0 }, open: hasOpen(segs), back: document.activeElement };
+  S = { t, opts, done, prep: 5, paused: false, last: performance.now(), clock: 0, touched: -99, step: 0, count: 0, score: { right: 0, total: 0 }, open: hasOpen(segs), span: spanFor(segs), bursts: [], back: document.activeElement };
   S.run = new Runner(segs, { onSegment: segment, onDone: finish });
   $('session').hidden = false; $('shell').inert = true;
   $('s-name').textContent = t.name; $('s-where').textContent = ''; $('s-left').textContent = '';
@@ -28,19 +30,32 @@ export async function play(t, opts, done) {
   $('s-text').textContent = 'Get comfortable'; $('s-num').textContent = ''; $('s-word').style.fontStretch = '100%';
   $('s-cue').textContent = t.intense && guarded(t) ? 'Sit or lie down. Never in or near water.' : 'Loosen your jaw and shoulders';
   $('s-skip').hidden = !['rounds', 'table', 'stages'].includes(t.plan.type);
-  tapArea(null);
+  $('s-next').replaceChildren(); tapArea(null); applyView();
   $('s-pause').focus({ preventScroll: true });
   lock(); S.raf = requestAnimationFrame(frame);
 }
 
-async function lock() { try { const l = await navigator.wakeLock?.request('screen'); if (S) S.wake = l; else l?.release(); } catch { /* the screen may sleep */ } }
-const buzz = (p) => { if (db.settings.haptics) try { navigator.vibrate?.(p); } catch { /* not supported */ } };
+// 'line' is the glowing path, 'scene' is the sun over water.
+export function applyView() { $('session').classList.toggle('flow', db.settings.view === 'line'); if (S) { if (S.prep <= 0) label(S.run.seg); if (!S.paused) $('s-word').style.fontStretch = '110%'; } }
+const SHORT = { 'Breathe in': 'Inhale', 'Breathe out': 'Exhale' };
+function label(seg) {
+  const base = db.settings.view === 'line' ? SHORT[seg.word] || seg.word : seg.word, word = seg.side ? `${base} ${seg.side === 'L' ? 'left' : 'right'}` : base;
+  if ($('s-text').textContent !== word) $('s-text').textContent = word;
+  $('s-word').dataset.k = seg.k;
+}
+function upNext() { // the next four phases, with their lengths
+  const { run } = S, kind = { in: 'In', out: 'Out', hold: 'Hold', empty: 'Hold', free: 'Rest', count: 'Count' };
+  $('s-next').replaceChildren(...run.segs.slice(run.i, run.i + 4).map((s) => { const el = document.createElement('span'); el.style.setProperty('--c', INK[s.k]); el.textContent = s.k === 'retention' ? 'Hold, tap' : `${+s.s.toFixed(1)}s ${kind[s.k]}`; return el; }));
+}
+
+async function lock() { if (window.BreathworkNative) { window.BreathworkNative.keepAwake(true); return; } try { const l = await navigator.wakeLock?.request('screen'); if (S) S.wake = l; else l?.release(); } catch { /* the screen may sleep */ } }
+const buzz = (p) => { if (db.settings.haptics) try { if (window.BreathworkNative) { window.BreathworkNative.vibrate([].concat(p).join()); return; } navigator.vibrate?.(p); } catch { /* not supported */ } };
 
 function segment(seg, prev) {
   sound.cue(seg, prev);
   if (!seg.pulse) buzz({ in: 45, out: [18, 50, 18], retention: [60, 60, 60] }[seg.k] || 15);
-  const word = seg.side ? `${seg.word} ${seg.side === 'L' ? 'left' : 'right'}` : seg.word;
-  if ($('s-text').textContent !== word) $('s-text').textContent = word;
+  label(seg); upNext();
+  if (prev) S.bursts = [...S.bursts.slice(-3), { at: S.run.elapsed, level: seg.from }];
   $('s-cue').textContent = seg.cue || '';
   $('s-where').textContent = seg.stage ? seg.stage : seg.round ? `Round ${seg.round} of ${seg.rounds}` : seg.breaths ? `Breath ${seg.breath} of ${seg.breaths}` : '';
   if (seg.k !== prev?.k) tapArea(seg.k);
@@ -49,7 +64,6 @@ function segment(seg, prev) {
 
 function tapArea(k) {
   const box = $('s-tap'); box.hidden = !['retention', 'count'].includes(k); box.replaceChildren();
-  $('s-path').style.visibility = k === 'count' ? 'hidden' : '';
   const add = (text, fn, big) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (big) b.className = 'big'; b.onclick = fn; box.append(b); return b; };
   if (k === 'retention') add('I need to breathe', release, true).focus({ preventScroll: true });
   if (k === 'count') {
@@ -78,19 +92,24 @@ function frame(now) {
     const n = Math.min(seg.steps, Math.floor(run.t / (seg.s / seg.steps)) + 1) + (seg.k === 'out' ? run.segs[0].steps : 0);
     if (n !== S.step) { S.step = n; sound.tick(n === 1 || n === run.segs[0].steps + 1); }
   }
-  let label = '';
-  if (prep) label = String(Math.ceil(S.prep));
-  else if (seg.k === 'retention') label = clock(run.t);
-  else if (seg.pulse) label = String(seg.breath);
-  else if (seg.steps) label = String(seg.k === 'out' ? S.step - run.segs[0].steps : S.step);
-  else if (!seg.bell && seg.k !== 'count') label = String(Math.max(1, Math.ceil(seg.s - run.t - 0.02)));
+  let num = '';
+  if (prep) num = String(Math.ceil(S.prep));
+  else if (seg.k === 'retention') num = clock(run.t);
+  else if (seg.pulse) num = String(seg.breath);
+  else if (seg.steps) num = String(seg.k === 'out' ? S.step - run.segs[0].steps : S.step);
+  else if (!seg.bell && seg.k !== 'count') num = String(Math.max(1, Math.ceil(seg.s - run.t - 0.02)));
 
   const { c, w, h } = fit($('stage')), pal = SKIES[t.sky || t.goals[0]];
   const phases = t.plan.type === 'cycle' ? t.plan.phases.length : 4, stagePhases = t.plan.stages ? 4 : phases;
-  drawScene(c, w, h, { goal: t.sky || t.goals[0], visual: t.visual, seg: prep ? (t.visual === 'nostrils' ? { k: 'hold', s: 5 } : null) : seg, t: run.t, level, clock: S.clock, still: still.matches, label, sides: Math.max(3, stagePhases), side: run.i % phases, step: S.step });
-  if (!prep) {
+  if (db.settings.view !== 'line') drawScene(c, w, h, { goal: t.sky || t.goals[0], visual: t.visual, seg: prep ? (t.visual === 'nostrils' ? { k: 'hold', s: 5 } : null) : seg, t: run.t, level, clock: S.clock, still: still.matches, label: num, sides: Math.max(3, stagePhases), side: run.i % phases, step: S.step });
+  const box = (id) => { const b = $(id).getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, line = db.settings.view === 'line';
+  if (line) {
+    drawFlow(c, w, h, { goal: t.sky || t.goals[0], run, seg, clock: S.clock, span: S.span, path: box('s-path'), organBox: box('s-organ'), bar: box('s-bar'), bursts: S.bursts, still: still.matches, body: t.visual === 'body' });
+    if ($('s-num').textContent !== num) $('s-num').textContent = num;
+    if (!prep) $('s-left').textContent = S.open ? clock(run.elapsed) : `${clock(Math.ceil(run.remaining))} left`;
+  } else if (!prep) {
     const b = $('s-path').getBoundingClientRect(); if (b.height > 20 && seg.k !== 'count') drawPath(c, { x: b.left, y: b.top, w: b.width, h: b.height }, run, pal.sun);
-    const num = t.visual === 'body' ? label : ''; if ($('s-num').textContent !== num) $('s-num').textContent = num;
+    const shown = t.visual === 'body' ? num : ''; if ($('s-num').textContent !== shown) $('s-num').textContent = shown;
     if (!still.matches) $('s-word').style.fontStretch = `${Math.round(68 + 57 * level)}%`;
     $('s-left').textContent = S.open ? clock(run.elapsed) : `${clock(Math.ceil(run.remaining))} left`;
   }
@@ -136,13 +155,22 @@ function finish() {
 
 function close() {
   if (!S) return;
-  cancelAnimationFrame(S.raf); sound.end(); try { S.wake?.release(); } catch { /* already released */ }
+  cancelAnimationFrame(S.raf); sound.end(); window.BreathworkNative?.keepAwake(false); try { S.wake?.release(); } catch { /* already released */ }
   const { done, back } = S; S = null;
   $('session').hidden = true; $('shell').inert = false; done?.(); if (back?.isConnected) back.focus({ preventScroll: true });
 }
 
 $('s-pause').onclick = pause;
 $('s-skip').onclick = () => { if (S && S.prep <= 0) S.run.skip(); else if (S) S.prep = 0.01; };
+$('s-mute').onclick = (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); sound.mute(on); };
+$('s-view').onclick = () => { db.settings.view = db.settings.view === 'line' ? 'scene' : 'line'; save(); $('s-num').textContent = ''; applyView(); };
+$('s-restart').onclick = () => {
+  if (!S || S.over) return;
+  S.run = new Runner(compile(S.t, S.opts), { onSegment: segment, onDone: finish });
+  Object.assign(S, { prep: 3, bursts: [], step: 0, count: 0, score: { right: 0, total: 0 } });
+  tapArea(null); sound.hush(); $('s-text').textContent = 'From the start'; $('s-cue').textContent = ''; $('s-where').textContent = ''; $('s-next').replaceChildren();
+};
+export function back() { if (!S) return; if (S.over) close(); else if (S.paused) resume(); else pause(); }
 $('stage').onclick = release;
 $('session').addEventListener('pointerdown', () => { if (S) S.touched = S.clock; });
 addEventListener('keydown', (e) => {

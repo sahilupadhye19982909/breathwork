@@ -3,7 +3,7 @@ import { compile, lengthOf, hasOpen, pattern, shape, defaults, scaled, ease, WOR
 import { drawScene, fit } from './scene.js';
 import * as sound from './audio.js';
 import { db, guarded, load, save, saved, restore, streak, day, daysAgo } from './store.js';
-import { play, freeze, running, clock } from './player.js';
+import { play, freeze, running, clock, applyView, back } from './player.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -226,11 +226,12 @@ function settings() {
   const fill = () => {
     $('set-cues').innerHTML = seg('cues', [['both', 'Voice and tones'], ['voice', 'Voice'], ['tones', 'Tones'], ['off', 'Silent']], s.cues);
     $('set-bed').innerHTML = seg('bed', [['ocean', 'Ocean'], ['drone', 'Drone'], ['off', 'None']], s.bed);
+    $('set-view').innerHTML = seg('view', [['line', 'Glowing line'], ['scene', 'Sun and water']], s.view);
   };
   fill(); $('set-volume').value = s.volume; $('set-haptics').checked = s.haptics; $('set-safety').checked = s.safety;
   $('set-safe').hidden = !db.off.length || running(); $('set-safe').textContent = `Turn back on for ${db.off.length === 1 ? find(db.off[0])?.name || '1 practice' : `${db.off.length} practices`}`;
   $('set-safe').onclick = () => { db.off = []; save(); $('set-safe').hidden = true; $('set-safety').focus(); route(false); };
-  d.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; s[b.dataset.set] = b.dataset.v; save(); fill(); d.querySelector(`[data-set=${b.dataset.set}][data-v=${b.dataset.v}]`).focus(); sound.unlock(); sound.configure(s); if (b.dataset.set === 'cues' && s.cues !== 'off') sound.cue({ k: 'in', s: 3, word: 'Breathe in' }); };
+  d.onclick = (e) => { const b = e.target.closest('[data-set]'); if (!b) return; s[b.dataset.set] = b.dataset.v; save(); fill(); if (b.dataset.set === 'view') applyView(); d.querySelector(`[data-set=${b.dataset.set}][data-v=${b.dataset.v}]`).focus(); sound.unlock(); sound.configure(s); if (b.dataset.set === 'cues' && s.cues !== 'off') sound.cue({ k: 'in', s: 3, word: 'Breathe in' }); };
   $('set-volume').oninput = (e) => { s.volume = +e.target.value; save(); sound.configure(s); };
   $('set-volume').onchange = () => { sound.unlock(); sound.configure(s); sound.bell(); };
   $('set-haptics').onchange = (e) => { s.haptics = e.target.checked; save(); };
@@ -254,7 +255,15 @@ function route(fresh = true) {
 }
 addEventListener('hashchange', () => route());
 let resized; addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(tiles, 150); });
+// The Android app asks this first when Back is pressed. True means it was handled here.
+window.breathworkBack = () => {
+  const open = document.querySelector('dialog[open]');
+  if (open) { open.close(); return true; }
+  if (running()) { back(); return true; }
+  if (location.hash && location.hash !== '#today') { location.hash = TABS[location.hash.slice(1)] ? 'today' : 'library'; return true; }
+  return false;
+};
 sound.configure(db.settings);
 route();
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* offline use is a bonus */ });
+if (!window.BreathworkNative && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { /* offline use is a bonus */ });

@@ -6,6 +6,7 @@
 //            word  replaces the phase name
 //            to    how full the lungs end up, 0..1 (default: in 1, out 0)
 //            side  L | R nostril
+//            via   nose (default) | mouth | lips (closed, humming)
 //            zone  part of the body to light up
 //            hum   true draws and plays a humming vibration
 //
@@ -44,14 +45,14 @@ const wimhof = (rounds, breaths) => ({
   parts: [
     { repeat: breaths, pulse: true, phases: [
       ['in', 1.7, { cue: 'Fully in, belly then chest' }],
-      ['out', 1.4, { word: 'Let go', cue: 'Relax it out, no force', to: 0.15 }],
+      ['out', 1.4, { via: 'mouth', word: 'Let go', cue: 'Relax it out, no force', to: 0.15 }],
     ] },
     ['in', 2.5, { cue: 'One last full breath' }],
-    ['out', 3, { word: 'Let go', cue: 'Now stay empty' }],
+    ['out', 3, { via: 'mouth', word: 'Let go', cue: 'Now stay empty' }],
     { retention: true, cue: 'Tap when you need to breathe' },
     ['in', 3, { word: 'Recover', cue: 'One big breath in' }],
     ['hold', 15, { cue: 'Hold it, soften your face' }],
-    ['out', 4, { word: 'Let go' }],
+    ['out', 4, { via: 'mouth', word: 'Let go' }],
   ],
 });
 
@@ -109,7 +110,7 @@ export const TECHNIQUES = [
     why: 'Humming lengthens the out-breath and the vibration is easy to follow when your mind is loud. Lovely before bed.',
     how: ['Sit tall and gently close your ears with your thumbs or index fingers.', 'Breathe in through the nose.', 'Keep your lips closed and hum, low and steady, until the breath is gone.', 'Feel the vibration in your face and skull.'],
     caution: 'Do not press into your ears. Skip this with an ear infection.',
-    plan: { type: 'cycle', minutes: 5, phases: [['in', 4], ['out', 9, { word: 'Hum', cue: 'Mmmmm, low and even', hum: true }]] },
+    plan: { type: 'cycle', minutes: 5, phases: [['in', 4], ['out', 9, { via: 'lips', word: 'Hum', cue: 'Mmmmm, low and even', hum: true }]] },
   },
   {
     id: 'kapalabhati', name: 'Kapalabhati', trad: 'Skull shining', deva: 'कपालभाति', group: 'pranayama', goals: ['energy', 'focus'], level: 2, visual: 'beads', intense: true,
@@ -153,7 +154,7 @@ export const TECHNIQUES = [
     why: 'Physically cools the mouth and slows you down. Made for hot days and hot tempers.',
     how: ['Curl your tongue into a tube and let it rest just past your lips.', 'Sip air in through the tube.', 'Draw the tongue in, close your mouth, and breathe out through the nose.', 'Cannot curl your tongue? It is genetic. Use Sheetkari instead.'],
     caution: 'Avoid in cold or polluted air, and with asthma, a cold or low blood pressure.',
-    plan: { type: 'cycle', minutes: 3, phases: [['in', 4, { word: 'Sip in', cue: 'Through the curled tongue' }], ['hold', 2, { cue: 'Close your mouth' }], ['out', 6, { cue: 'Through the nose' }]] },
+    plan: { type: 'cycle', minutes: 3, phases: [['in', 4, { via: 'mouth', word: 'Sip in', cue: 'Through the curled tongue' }], ['hold', 2, { cue: 'Close your mouth' }], ['out', 6, { cue: 'Through the nose' }]] },
   },
   {
     id: 'sheetkari', name: 'Sheetkari', trad: 'Hissing breath', deva: 'शीत्कारी', group: 'pranayama', goals: ['awareness', 'focus'], level: 1,
@@ -161,14 +162,14 @@ export const TECHNIQUES = [
     why: 'The same cooling effect as Sheetali, for people who cannot curl their tongue.',
     how: ['Bring your teeth gently together and part your lips.', 'Draw air in through the teeth with a soft hiss.', 'Close your mouth and breathe out through the nose.'],
     caution: 'Avoid with sensitive teeth, in cold or polluted air, and with asthma or low blood pressure.',
-    plan: { type: 'cycle', minutes: 3, phases: [['in', 4, { word: 'Hiss in', cue: 'Through the teeth' }], ['hold', 2, { cue: 'Close your mouth' }], ['out', 6, { cue: 'Through the nose' }]] },
+    plan: { type: 'cycle', minutes: 3, phases: [['in', 4, { via: 'mouth', word: 'Hiss in', cue: 'Through the teeth' }], ['hold', 2, { cue: 'Close your mouth' }], ['out', 6, { cue: 'Through the nose' }]] },
   },
   {
     id: 'simhasana', name: 'Simhasana', trad: "Lion's breath", deva: 'सिंहासन', group: 'pranayama', goals: ['energy'], level: 1,
     short: 'Big breath in, tongue out, roar.',
     why: 'Releases the jaw, face and throat. A bit ridiculous, which is part of why it works.',
     how: ['Kneel or sit with your hands on your knees.', 'Breathe in deeply through the nose.', 'Open your mouth wide, stretch your tongue down, look up, and breathe out with a loud "haaa".', 'Relax your face completely before the next one.'],
-    plan: { type: 'cycle', minutes: 2, phases: [['in', 4], ['out', 4, { word: 'Roar', cue: 'Tongue out, "haaa"' }], ['free', 4, { cue: 'Relax your face' }]] },
+    plan: { type: 'cycle', minutes: 2, phases: [['in', 4], ['out', 4, { via: 'mouth', word: 'Roar', cue: 'Tongue out, "haaa"' }], ['free', 4, { cue: 'Relax your face' }]] },
   },
   {
     id: 'viloma', name: 'Viloma', trad: 'Ladder breath', deva: 'विलोम', group: 'pranayama', goals: ['awareness', 'focus'], level: 2,
@@ -183,7 +184,7 @@ export const TECHNIQUES = [
     short: 'A long Om on every breath out.',
     why: 'Sound, breath and attention all doing the same thing. Traditionally practised at dawn and before sleep.',
     how: ['Sit tall and breathe in through the nose.', 'Chant "Ooo" for the first half of the breath, feeling it in the chest.', 'Close your lips and let it become "mmm", feeling it in the head.', 'Listen to the silence before the next breath.'],
-    plan: { type: 'cycle', minutes: 5, phases: [['in', 5], ['out', 7, { word: 'Ooo', cue: 'Feel it in the chest', to: 0.4, hum: true }], ['out', 4, { word: 'Mmm', cue: 'Feel it in the head', hum: true }], ['empty', 2, { word: 'Silence', cue: 'Listen' }]] },
+    plan: { type: 'cycle', minutes: 5, phases: [['in', 5], ['out', 7, { via: 'mouth', word: 'Ooo', cue: 'Feel it in the chest', to: 0.4, hum: true }], ['out', 4, { via: 'lips', word: 'Mmm', cue: 'Feel it in the head', hum: true }], ['empty', 2, { word: 'Silence', cue: 'Listen' }]] },
   },
   {
     id: 'pranav', name: 'Pranav', trad: 'Silent Om', deva: 'प्रणव', group: 'pranayama', goals: ['awareness'], level: 1, visual: 'body',
@@ -214,7 +215,7 @@ export const TECHNIQUES = [
     why: 'Listed here so the classical set is complete. It involves swallowing air into the stomach, so its timer stays closed while safety is on.',
     how: ['Air is gulped into the stomach like water until the belly is full.', 'The texts say the yogi can then float on water like a lotus leaf.', 'The air is belched out afterwards.'],
     caution: 'Swallowed air can cause pain, bloating, reflux and vomiting. Best learned in person. Stop at any discomfort. Do this on dry land only, whatever the old texts say about floating. Not for pregnancy, hernia, ulcers, reflux or recent abdominal surgery.',
-    locked: true, visual: 'body', lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 1, phases: [['in', 3, { word: 'Sip air', cue: 'A small mouthful', to: 0.5, zone: 'head' }], ['hold', 2, { word: 'Swallow', cue: 'Gulp it down like water', zone: 'belly' }], ['out', 4, { cue: 'Through the nose' }], rest(6, 'Breathe normally, belch if you need to')] },
+    locked: true, visual: 'body', lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 1, phases: [['in', 3, { via: 'mouth', word: 'Sip air', cue: 'A small mouthful', to: 0.5, zone: 'head' }], ['hold', 2, { via: 'lips', word: 'Swallow', cue: 'Gulp it down like water', zone: 'belly' }], ['out', 4, { cue: 'Through the nose' }], rest(6, 'Breathe normally, belch if you need to')] },
   },
 
   // ------------------------------------------------------------------ wim hof
@@ -258,7 +259,7 @@ export const TECHNIQUES = [
     how: ['Sit down for this one.', 'Take 15 quick, forceful breaths.', 'Fill up, hold briefly, then let go slowly.', 'Rest until your head is completely clear before you stand.'],
     caution: 'Not under a barbell, not on a bike and never before swimming or diving: fast breathing before a breath hold causes blackouts. ' + FAST_CAUTION,
     plan: { type: 'rounds', rounds: 2, breaths: 15, parts: [
-      { repeat: 15, pulse: true, phases: [['in', 0.9, { cue: 'Fast and full' }], ['out', 0.8, { cue: 'Push it out' }]] },
+      { repeat: 15, pulse: true, phases: [['in', 0.9, { cue: 'Fast and full' }], ['out', 0.8, { via: 'mouth', cue: 'Push it out' }]] },
       ['in', 3, { cue: 'Fill up' }], ['hold', 6, { cue: 'Tall and ready' }], ['out', 5], rest(20)] },
   },
   {
@@ -267,7 +268,7 @@ export const TECHNIQUES = [
     why: 'Two or three big sighs take the edge off. The box then keeps you alert, not sleepy.',
     how: ['Stand or sit with your eyes on one fixed point.', 'Double breath in through the nose, long breath out through the mouth.', 'Then follow the even 3-second box until you are called.'],
     plan: { type: 'stages', minutes: 3, stages: [
-      { name: 'Sigh', share: 0.35, phases: [['in', 2.5, { to: 0.8, cue: 'Through the nose' }], ['in', 1, { word: 'Top up', cue: 'One more sip' }], ['out', 6, { cue: 'Long, through the mouth' }]] },
+      { name: 'Sigh', share: 0.35, phases: [['in', 2.5, { to: 0.8, cue: 'Through the nose' }], ['in', 1, { word: 'Top up', cue: 'One more sip' }], ['out', 6, { via: 'mouth', cue: 'Long, through the mouth' }]] },
       { name: 'Box', share: 0.65, phases: [['in', 3], ['hold', 3], ['out', 3], ['empty', 3]] }] },
   },
   {
@@ -275,7 +276,7 @@ export const TECHNIQUES = [
     short: 'Bring your heart rate down before the next effort.',
     why: 'Long out-breaths help you recover faster between hard efforts, so the next set starts from a lower heart rate.',
     how: ['Hands on knees or behind your head, whichever opens your ribs.', 'In through the nose, out through pursed lips.', 'If you are still gasping, breathe freely for a few breaths first.'],
-    lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 2, phases: [['in', 3, { cue: 'Through the nose' }], ['out', 6, { cue: 'Pursed lips, slow' }]] },
+    lengths: [1, 2, 3], plan: { type: 'cycle', minutes: 2, phases: [['in', 3, { cue: 'Through the nose' }], ['out', 6, { via: 'mouth', cue: 'Pursed lips, slow' }]] },
   },
   {
     id: 'running-rhythm', name: 'Running rhythm 3:2', group: 'athlete', goals: ['energy', 'focus'], level: 1, visual: 'steps',
@@ -328,7 +329,7 @@ export const TECHNIQUES = [
     short: 'Double breath in, long sigh out. Works in a minute.',
     why: 'The quickest way down from a stressful moment. In a 2023 Stanford study, five minutes a day improved mood and slowed breathing rate.',
     how: ['Breathe in through the nose until almost full.', 'Take a second short sip on top.', 'Let it all go slowly through the mouth.'],
-    lengths: [1, 2, 3, 5], plan: { type: 'cycle', minutes: 1, phases: [['in', 3, { to: 0.8, cue: 'Through the nose' }], ['in', 1, { word: 'Top up', cue: 'One more sip' }], ['out', 7, { word: 'Sigh', cue: 'Slowly, through the mouth' }]] },
+    lengths: [1, 2, 3, 5], plan: { type: 'cycle', minutes: 1, phases: [['in', 3, { to: 0.8, cue: 'Through the nose' }], ['in', 1, { word: 'Top up', cue: 'One more sip' }], ['out', 7, { via: 'mouth', word: 'Sigh', cue: 'Slowly, through the mouth' }]] },
   },
   {
     id: 'before-meeting', name: 'Before a meeting', group: 'work', goals: ['focus'], level: 1,
@@ -343,7 +344,7 @@ export const TECHNIQUES = [
     why: 'Sighs to let go of what you were doing, then an even rhythm, then a box to sharpen up.',
     how: ['Close every tab you do not need, then start.', 'Follow three stages: clear, settle, sharpen.', 'When the bell goes, begin with the smallest next action.'],
     plan: { type: 'stages', minutes: 5, stages: [
-      { name: 'Clear', share: 0.25, phases: [['in', 3, { to: 0.8 }], ['in', 1, { word: 'Top up' }], ['out', 7, { word: 'Sigh', cue: 'Let the last task go' }]] },
+      { name: 'Clear', share: 0.25, phases: [['in', 3, { to: 0.8 }], ['in', 1, { word: 'Top up' }], ['out', 7, { via: 'mouth', word: 'Sigh', cue: 'Let the last task go' }]] },
       { name: 'Settle', share: 0.35, phases: [['in', 5], ['out', 5]] },
       { name: 'Sharpen', share: 0.4, phases: [['in', 4], ['hold', 4], ['out', 4], ['empty', 4]] }] },
   },
@@ -370,7 +371,7 @@ export const TECHNIQUES = [
     why: 'Marks a clear end to the working day. The hum gives your mind something other than your inbox.',
     how: ['Close the laptop first.', 'Breathe in and hum the breath out for the first stage.', 'Then let the breath go quiet and long.'],
     plan: { type: 'stages', minutes: 5, stages: [
-      { name: 'Hum it out', share: 0.5, phases: [['in', 4], ['out', 7, { word: 'Hum', cue: 'Low, lips closed', hum: true }]] },
+      { name: 'Hum it out', share: 0.5, phases: [['in', 4], ['out', 7, { via: 'lips', word: 'Hum', cue: 'Low, lips closed', hum: true }]] },
       { name: 'Go quiet', share: 0.5, phases: [['in', 4], ['out', 7, { cue: 'Silent and long' }]] }] },
   },
 
@@ -381,7 +382,7 @@ export const TECHNIQUES = [
     why: 'A favourite for falling asleep. The long breath out does most of the work.',
     how: ['Rest the tip of your tongue behind your upper front teeth.', 'Breathe in through the nose for four.', 'Hold for seven.', 'Breathe out through the mouth with a soft whoosh for eight.', 'Four cycles are enough when you are new to it. Do no more than eight.'],
     caution: HOLD_CAUTION,
-    plan: { type: 'cycle', cycles: 4, cycleOptions: [4, 6, 8], phases: [['in', 4, { cue: 'Through the nose' }], ['hold', 7, { cue: 'Easy, no strain' }], ['out', 8, { cue: 'Whoosh, through the mouth' }]] },
+    plan: { type: 'cycle', cycles: 4, cycleOptions: [4, 6, 8], phases: [['in', 4, { cue: 'Through the nose' }], ['hold', 7, { cue: 'Easy, no strain' }], ['out', 8, { via: 'mouth', cue: 'Whoosh, through the mouth' }]] },
   },
   {
     id: 'sleep-descent', name: 'Sleep descent', group: 'rest', goals: ['sleep'], level: 1, dim: true,

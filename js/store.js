@@ -1,6 +1,6 @@
 // Everything stays in this browser. Nothing is sent anywhere.
 const KEY = 'breathwork.v1';
-const blank = () => ({ v: 1, settings: { cues: 'both', bed: 'ocean', volume: 0.7, haptics: true, safety: true, routine: 'everyday' }, log: [], favs: [], custom: [], prefs: {}, off: [], ack: false, draft: null });
+const blank = () => ({ v: 1, settings: { cues: 'both', bed: 'ocean', volume: 0.7, haptics: true, view: 'line', safety: true, routine: 'everyday' }, log: [], favs: [], custom: [], prefs: {}, off: [], ack: false, draft: null });
 // Are safety messages showing for this practice? There is one switch for all, and one each.
 export const guarded = (t) => db.settings.safety && !db.off.includes(t.id);
 export let db = blank();

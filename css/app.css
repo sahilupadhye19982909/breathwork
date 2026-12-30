@@ -141,3 +141,24 @@ dialog .check{display:flex;align-items:center;gap:12px;min-height:44px;font-weig
 @media(max-height:780px){#s-body:has(#s-tap:not([hidden])) #s-path{display:none}}
 @media(max-height:640px){#s-cue{font-size:15px}#s-path{min-height:0}#session button{min-height:44px}}
 @media(max-height:480px){#s-body{inset-block-start:58%}#s-path{display:none}}
+
+/* session controls, shared by both pictures */
+#session #s-controls{align-items:center;justify-content:space-between;gap:2px}
+#session #s-controls button{flex:none;width:48px;height:48px;min-height:48px;padding:0;background:none;display:grid;place-items:center;border-radius:50%}
+#s-controls svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#session #s-controls #s-pause{width:68px;height:68px;background:#ffb02e;color:#241203}#s-pause svg{width:32px;height:32px;stroke-width:4.4;stroke-linecap:butt}
+#s-mute .off,#s-mute[aria-pressed=true] .on{display:none}#s-mute[aria-pressed=true] .off{display:inline}
+#s-card,#s-organ{display:none}
+
+/* the glowing line */
+.flow #s-body{inset:calc(66px + env(safe-area-inset-top,0px)) 0 0;max-width:none;padding-inline:16px}
+.flow #s-card{display:block;width:100%;max-width:560px;padding:9px 13px 11px;border:1px solid rgb(255 255 255/.2);border-radius:14px;background:rgb(255 255 255/.07)}
+#s-next{display:flex;gap:14px;min-height:21px;font-size:14px;font-weight:560;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#s-next span{color:#ffffffc9}#s-next span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}#s-next span:first-child{color:#ffd35c}
+#s-bar{height:8px;margin-top:8px}
+.flow #s-path{order:1;flex:0 1 32%;max-height:none;min-height:90px;margin:6px 0}
+.flow #s-word{order:2;font-size:clamp(28px,4.6svh,42px)}.flow #s-word[data-k=in]{color:#ffd35c}.flow #s-word[data-k=hold],.flow #s-word[data-k=empty],.flow #s-word[data-k=retention]{color:#ff9fc4}
+.flow #s-cue{order:3}.flow #s-organ{display:block;order:4;flex:1 1 0;width:100%;min-height:0;margin:4px 0}
+.flow #s-tap{order:5}.flow #s-controls{order:6;margin-top:0}.flow #s-tap,.flow #s-controls{max-width:480px}
+.flow #s-body:has(#s-tap:not([hidden])) #s-path{display:block}
+@media(max-height:480px){.flow #s-body{inset-block-start:48px}.flow #s-path{display:block;flex-basis:40%}.flow #s-organ{display:none}.flow #s-controls{margin-top:auto}}

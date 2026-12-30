@@ -6,7 +6,7 @@ const voice = () => opts.cues === 'voice' || opts.cues === 'both';
 export function configure(o) {
   opts = { ...opts, ...o };
   if (!ctx) return;
-  master.gain.setTargetAtTime(opts.volume, ctx.currentTime, 0.1);
+  master.gain.setTargetAtTime(muted ? 0 : opts.volume, ctx.currentTime, 0.1);
   if (bedGain && bedKind !== opts.bed) startBed();
 }
 
@@ -32,9 +32,16 @@ export function bell(f = 396, when = 0) { [[1, 0.2, 4], [2.01, 0.08, 2.6], [2.98
 export function tick(strong) { if (tones() || voice()) note(strong ? 1050 : 700, { dur: 0.07, peak: strong ? 0.28 : 0.14, attack: 0.004, type: 'triangle' }); }
 export function finish() { [396, 495, 594].forEach((f, i) => bell(f, i * 0.45)); }
 
+let muted = false;
+export function mute(on) { muted = on; if (ctx) master.gain.setTargetAtTime(on ? 0 : opts.volume, ctx.currentTime, 0.05); if (on) quiet(); }
+const native = () => window.BreathworkNative; // the Android app speaks for us: its web view cannot
+function quiet() { try { native() ? native().stopSpeech() : speechSynthesis.cancel(); } catch { /* voice is optional */ } }
+
 let spoken = '';
 export function say(text) {
-  if (!voice() || !text || !('speechSynthesis' in window)) return;
+  if (!voice() || !text || muted) return;
+  if (native()) { native().speak(text, Math.min(1, opts.volume + 0.2)); return; }
+  if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.rate = 0.88; u.pitch = 0.95; u.volume = Math.min(1, opts.volume + 0.2);
@@ -107,6 +114,6 @@ export function follow(level, seg, dim = 0) {
 }
 export function hush() {
   if (ctx && bedGain) { const t = ctx.currentTime; bedGain.gain.setTargetAtTime(0, t, 0.3); humGain.gain.setTargetAtTime(0, t, 0.1); }
-  try { speechSynthesis.cancel(); } catch { /* voice is optional */ }
+  quiet();
 }
 export function end() { hush(); const old = bedNodes; bedNodes = []; bedKind = 'off'; setTimeout(() => old.forEach((n) => { try { n.stop(); } catch { /* already stopped */ } }), 1500); }

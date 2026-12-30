@@ -31,14 +31,19 @@
     <span id="s-left"></span>
   </header>
   <div id="s-body">
+    <div id="s-card"><p id="s-next"></p><div id="s-bar"></div></div>
     <p id="s-word"><span id="s-text" aria-live="polite"></span> <span id="s-num" aria-hidden="true"></span></p>
     <p id="s-cue"></p>
     <div id="s-path" aria-hidden="true"></div>
+    <div id="s-organ" aria-hidden="true"></div>
     <div id="s-tap" hidden></div>
     <div id="s-controls">
-      <button type="button" id="s-sound">Sound</button>
-      <button type="button" id="s-pause" class="big">Pause</button>
-      <button type="button" id="s-skip">Skip ahead</button>
+      <button type="button" id="s-sound" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M18.6 5.4l-2 2M7.4 16.6l-2 2"/></svg></button>
+      <button type="button" id="s-mute" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      <button type="button" id="s-view" aria-label="Change the picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c3 0 3-8 6-8s3 12 6 12 3-8 8-8"/></svg></button>
+      <button type="button" id="s-restart" aria-label="Start again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.6 10a7.4 7.4 0 1 1-1 4.5"/></svg></button>
+      <button type="button" id="s-skip" aria-label="Skip ahead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
+      <button type="button" id="s-pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
     </div>
   </div>
   <div id="s-dim" aria-hidden="true"></div>
@@ -49,7 +54,8 @@
   <form method="dialog">
     <h2 id="set-title">Settings</h2>
     <fieldset><legend>Cues</legend><div class="seg" id="set-cues"></div></fieldset>
-    <fieldset><legend>Background</legend><div class="seg" id="set-bed"></div></fieldset>
+    <fieldset><legend>Picture</legend><div class="seg" id="set-view"></div></fieldset>
+    <fieldset><legend>Background sound</legend><div class="seg" id="set-bed"></div></fieldset>
     <label for="set-volume">Volume</label><input type="range" id="set-volume" min="0" max="1" step="0.05">
     <label class="check"><input type="checkbox" id="set-haptics"> Vibrate on each phase, where the phone allows it</label>
     <label class="check"><input type="checkbox" id="set-safety"> Show safety messages</label>
